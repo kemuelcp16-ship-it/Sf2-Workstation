@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>SF2 Workstation</title>
+  <style>
+    :root {
+      --bg-main: #090b10;
+      --bg-card: #131722;
+      --bg-card-elevated: #1b2131;
+      --border: #262e42;
+      --accent: #00e676;
+      --accent-glow: rgba(0, 230, 118, 0.25);
+      --blue: #2979ff;
+      --amber: #ffab00;
+      --pink: #f50057;
+      --text-main: #f1f5f9;
+      --text-muted: #8a99b5;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      margin: 0;
+      padding: 12px;
+      padding-bottom: 135px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* HEADER / TOP BAR */
+    .topbar {
+      background: linear-gradient(145deg, #151a27, #0e121b);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    .topbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+    }
+
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #475569;
+      box-shadow: 0 0 6px rgba(0,0,0,0.5);
+      transition: all 0.2s;
+    }
+    .led.on {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .led.midi-flash {
+      background: #00b0ff;
+      box-shadow: 0 0 12px #00b0ff;
+    }
+
+    .btn-power {
+      background: var(--accent);
+      color: #04120a;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    .btn-power.active {
+      background: #1e293b;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      box-shadow: none;
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(0,0,0,0.3);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    /* FILE LOADER */
+    .file-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      gap: 10px;
+    }
+    .file-info {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .file-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .btn-load {
+      background: var(--blue);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    input[type="file"] { display: none; }
+
+    /* MULTITRACK RACK */
+    .tracks-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .track-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      transition: opacity 0.2s, border-color 0.2s;
+    }
+    .track-card.muted {
+      opacity: 0.45;
+    }
+    .track-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--track-color, var(--accent));
+    }
+
+    .track-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .track-badge {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--track-color, var(--accent));
+    }
+
+    .track-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-mini {
+      background: var(--bg-card-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-mini.active-on {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+    .btn-mini.active-solo {
+      background: var(--amber);
+      color: #000;
+      border-color: var(--amber);
+    }
+
+    .preset-select {
+      width: 100%;
+      background: var(--bg-card-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1.2fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .control-group {
+      background: rgba(0,0,0,0.25);
+      padding: 6px 8px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--track-color, var(--accent));
+      height: 4px;
+      margin: 4px 0;
+    }
+
+    .oct-controls, .split-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .btn-step {
+      background: var(--bg-card-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      width: 24px;
+      height: 24px;
+      font-weight: bold;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .val-display {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .range-select {
+      background: transparent;
+      color: var(--text-main);
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px;
+      width: 48%;
+      text-align: center;
+    }
+
+    /* DOCKED VIRTUAL KEYBOARD */
+    .keyboard-dock {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #0b0e14;
+      border-top: 1px solid var(--border);
+      padding: 8px 10px 12px 10px;
+      z-index: 50;
+      box-shadow: 0 -8px 25px rgba(0,0,0,0.7);
+    }
+
+    .piano {
+      display: flex;
+      gap: 3px;
+      height: 92px;
+      position: relative;
+    }
+
+    .key {
+      flex: 1;
+      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+      color: #0f172a;
+      border-radius: 0 0 6px 6px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      user-select: none;
+      box-shadow: 0 3px 0 #64748b;
+      transition: transform 0.05s, background 0.05s;
+    }
+    .key.active, .key:active {
+      background: var(--accent);
+      color: #000;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #059669;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <div class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="led" id="ledAudio"></div>
+        <span>SF2 WORKSTATION</span>
+      </div>
+      <button class="btn-power" id="btnStart">LIGAR MOTOR</button>
+    </div>
+    <div class="status-bar">
+      <span id="midiStatus">MIDI: Aguardando...</span>
+      <span id="polyStatus">Vozes: 0</span>
+    </div>
+  </div>
+
+  <!-- CARREGAR SOUNDFONT -->
+  <div class="file-box">
+    <div class="file-info">
+      <span class="file-title" id="sf2Name">Nenhum SoundFont (.sf2)</span>
+      <span class="file-sub" id="sf2Sub">Carregue um arquivo para liberar as 4 faixas</span>
+    </div>
+    <label for="sf2Input" class="btn-load">ABRIR .SF2</label>
+    <input type="file" id="sf2Input" />
+  </div>
+
+  <!-- RACK DE 4 FAIXAS (LAYER & SPLIT) -->
+  <div class="tracks-container" id="tracksContainer"></div>
+
+  <!-- TECLADO VIRTUAL FIXO -->
+  <div class="keyboard-dock">
+    <div class="piano" id="piano"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // MOTOR SF2 PURO EM JAVASCRIPT (100% OFFLINE E POLIFÔNICO)
+    // =========================================================================
+    class PureSF2Engine {
+      constructor(audioCtx) {
+        this.ctx = audioCtx;
+        this.presets = [];
+        this.instruments = [];
+        this.samples = [];
+        this.sampleData = null;
+        this.activeVoices = new Map();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.85;
+        this.masterGain.connect(this.ctx.destination);
+      }
+
+      loadSF2(arrayBuffer) {
+        const view = new DataView(arrayBuffer);
+        const decoder = new TextDecoder("ascii");
+        let offset = 12;
+
+        let smplOffset = 0, smplSize = 0;
+        let phdr = [], pbag = [], pgen = [];
+        let inst = [], ibag = [], igen = [];
+        let shdr = [];
+
+        while (offset < view.byteLength - 8) {
+          const id = decoder.decode(new Uint8Array(arrayBuffer, offset, 4));
+          const size = view.getUint32(offset + 4, true);
+
+          if (id === "LIST") {
+            const listType = decoder.decode(new Uint8Array(arrayBuffer, offset + 8, 4));
+            let sub = offset + 12;
+            const end = offset + 8 + size;
+
+            while (sub < end - 8) {
+              const subId = decoder.decode(new Uint8Array(arrayBuffer, sub, 4));
+              const subSize = view.getUint32(sub + 4, true);
+              const dataStart = sub + 8;
+
+              if (listType === "sdta" && subId === "smpl") {
+                smplOffset = dataStart;
+                smplSize = subSize;
+              } else if (listType === "pdta") {
+                if (subId === "phdr") {
+                  for (let i = 0; i < subSize; i += 38) {
+                    phdr.push({
+                      name: this._readStr(arrayBuffer, dataStart + i, 20),
+                      preset: view.getUint16(dataStart + i + 20, true),
+                      bank: view.getUint16(dataStart + i + 22, true),
+                      bagNdx: view.getUint16(dataStart + i + 24, true)
+                    });
+                  }
+                } else if (subId === "pbag") {
+                  for (let i = 0; i < subSize; i += 4) {
+                    pbag.push({
+                      genNdx: view.getUint16(dataStart + i, true),
+                      modNdx: view.getUint16(dataStart + i + 2, true)
+                    });
+                  }
+                } else if (subId === "pgen") {
+                  for (let i = 0; i < subSize; i += 4) {
+                    pgen.push({
+                      oper: view.getUint16(dataStart + i, true),
+                      val: view.getInt16(dataStart + i + 2, true),
+                      uval: view.getUint16(dataStart + i + 2, true),
+                      lo: view.getUint8(dataStart + i + 2),
+                      hi: view.getUint8(dataStart + i + 3)
+                    });
+                  }
+                } else if (subId === "inst") {
+                  for (let i = 0; i < subSize; i += 22) {
+                    inst.push({
+                      name: this._readStr(arrayBuffer, dataStart + i, 20),
+                      bagNdx: view.getUint16(dataStart + i + 20, true)
+                    });
+                  }
+                } else if (subId === "ibag") {
+                  for (let i = 0; i < subSize; i += 4) {
+                    ibag.push({
+                      genNdx: view.getUint16(dataStart + i, true),
+                      modNdx: view.getUint16(dataStart + i + 2, true)
+                    });
+                  }
+                } else if (subId === "igen") {
+                  for (let i = 0; i < subSize; i += 4) {
+                    igen.push({
+                      oper: view.getUint16(dataStart + i, true),
+                      val: view.getInt16(dataStart + i + 2, true),
+                      uval: view.getUint16(dataStart + i + 2, true),
+                      lo: view.getUint8(dataStart + i + 2),
+                      hi: view.getUint8(dataStart + i + 3)
+                    });
+                  }
+                } else if (subId === "shdr") {
+                  for (let i = 0; i < subSize; i += 46) {
+                    shdr.push({
+                      name: this._readStr(arrayBuffer, dataStart + i, 20),
+                      start: view.getUint32(dataStart + i + 20, true),
+                      end: view.getUint32(dataStart + i + 24, true),
+                      startLoop: view.getUint32(dataStart + i + 28, true),
+                      endLoop: view.getUint32(dataStart + i + 32, true),
+                      sampleRate: view.getUint32(dataStart + i + 36, true),
+                      originalPitch: view.getUint8(dataStart + i + 40),
+                      pitchCorrection: view.getInt8(dataStart + i + 41)
+                    });
+                  }
+                }
+              }
+              sub += 8 + subSize + (subSize % 2);
+            }
+          }
+          offset += 8 + size + (size % 2);
+        }
+
+        const numSamples = Math.floor(smplSize / 2);
+        this.sampleData = new Float32Array(numSamples);
+        for (let i = 0; i < numSamples; i++) {
+          this.sampleData[i] = view.getInt16(smplOffset + i * 2, true) / 32768.0;
+        }
+
+        this.samples = [];
+        for (let i = 0; i < shdr.length - 1; i++) {
+          const s = shdr[i];
+          const len = s.end - s.start;
+          if (len > 0 && s.sampleRate > 0 && s.end <= this.sampleData.length) {
+            const buf = this.ctx.createBuffer(1, len, s.sampleRate);
+            buf.getChannelData(0).set(this.sampleData.subarray(s.start, s.end));
+            this.samples.push({
+              ...s,
+              buffer: buf,
+              loopStartSec: (s.startLoop - s.start) / s.sampleRate,
+              loopEndSec: (s.endLoop - s.start) / s.sampleRate
+            });
+          } else {
+            this.samples.push(null);
+          }
+        }
+
+        this.instruments = [];
+        for (let i = 0; i < inst.length - 1; i++) {
+          const bagStart = inst[i].bagNdx;
+          const bagEnd = inst[i + 1].bagNdx;
+          const zones = [];
+          let globalGens = {};
+
+          for (let b = bagStart; b < bagEnd; b++) {
+            const gStart = ibag[b].genNdx;
+            const gEnd = (b + 1 < ibag.length) ? ibag[b + 1].genNdx : igen.length;
+            const gens = { ...globalGens };
+            let hasSample = false;
+
+            for (let g = gStart; g < gEnd; g++) {
+              const op = igen[g];
+              if (op.oper === 43 || op.oper === 44) {
+                gens[op.oper] = { lo: op.lo, hi: op.hi };
+              } else {
+                gens[op.oper] = op.val;
+              }
+              if (op.oper === 53) {
+                gens.sampleID = op.uval;
+                hasSample = true;
+              }
+            }
+
+            if (!hasSample && b === bagStart) {
+              globalGens = gens;
+            } else if (hasSample) {
+              zones.push(gens);
+            }
+          }
+          this.instruments.push({ name: inst[i].name, zones });
+        }
+
+        this.presets = [];
+        for (let i = 0; i < phdr.length - 1; i++) {
+          const bagStart = phdr[i].bagNdx;
+          const bagEnd = phdr[i + 1].bagNdx;
+          const zones = [];
+          let globalGens = {};
+
+          for (let b = bagStart; b < bagEnd; b++) {
+            const gStart = pbag[b].genNdx;
+            const gEnd = (b + 1 < pbag.length) ? pbag[b + 1].genNdx : pgen.length;
+            const gens = { ...globalGens };
+            let hasInst = false;
+
+            for (let g = gStart; g < gEnd; g++) {
+              const op = pgen[g];
+              if (op.oper === 43 || op.oper === 44) {
+                gens[op.oper] = { lo: op.lo, hi: op.hi };
+              } else {
+                gens[op.oper] = op.val;
+              }
+              if (op.oper === 41) {
+                gens.instrument = op.uval;
+                hasInst = true;
+              }
+            }
+
+            if (!hasInst && b === bagStart) {
+              globalGens = gens;
+            } else if (hasInst) {
+              zones.push(gens);
+            }
+          }
+
+          this.presets.push({
+            name: phdr[i].name || `Preset ${phdr[i].preset}`,
+            bank: phdr[i].bank,
+            program: phdr[i].preset,
+            zones
+          });
+        }
+
+        this.presets.sort((a, b) => (a.bank - b.bank) || (a.program - b.program));
+        return this.presets;
+      }
+
+      _readStr(buf, offset, len) {
+        const arr = new Uint8Array(buf, offset, len);
+        let end = arr.indexOf(0);
+        if (end === -1) end = len;
+        return new TextDecoder("ascii").decode(arr.subarray(0, end)).trim();
+      }
+
+      playNoteOnTrack(trackId, presetIndex, note, velocity, trackVolume) {
+        const preset = this.presets[presetIndex];
+        if (!preset || velocity === 0) return;
+
+        const voiceKey = `${trackId}_${note}`;
+        this.stopNoteOnTrack(trackId, note);
+
+        const now = this.ctx.currentTime;
+        const voices = [];
+
+        for (const pZone of preset.zones) {
+          const pKey = pZone[43] || { lo: 0, hi: 127 };
+          const pVel = pZone[44] || { lo: 0, hi: 127 };
+          if (note < pKey.lo || note > pKey.hi || velocity < pVel.lo || velocity > pVel.hi) continue;
+
+          const inst = this.instruments[pZone.instrument];
+          if (!inst) continue;
+
+          for (const iZone of inst.zones) {
+            const iKey = iZone[43] || { lo: 0, hi: 127 };
+            const iVel = iZone[44] || { lo: 0, hi: 127 };
+            if (note < iKey.lo || note > iKey.hi || velocity < iVel.lo || velocity > iVel.hi) continue;
+
+            const sample = this.samples[iZone.sampleID];
+            if (!sample || !sample.buffer) continue;
+
+            const src = this.ctx.createBufferSource();
+            src.buffer = sample.buffer;
+
+            const sampleModes = (iZone[54] || 0) & 3;
+            if ((sampleModes === 1 || sampleModes === 3) && sample.loopEndSec > sample.loopStartSec) {
+              src.loop = true;
+              src.loopStart = sample.loopStartSec;
+              src.loopEnd = sample.loopEndSec;
+            }
+
+            const rootKey = (iZone[58] !== undefined && iZone[58] >= 0) ? iZone[58] : sample.originalPitch;
+            const coarseTune = (iZone[51] || 0) + (pZone[51] || 0);
+            const fineTune = (iZone[52] || 0) + (pZone[52] || 0) + (sample.pitchCorrection || 0);
+            const scaleTuning = (iZone[56] !== undefined) ? iZone[56] : 100;
+
+            const semitones = ((note - rootKey) * (scaleTuning / 100.0)) + coarseTune + (fineTune / 100.0);
+            src.playbackRate.value = Math.pow(2, semitones / 12.0);
+
+            const attackTc = (iZone[34] !== undefined ? iZone[34] : -12000) + (pZone[34] || 0);
+            const decayTc = (iZone[36] !== undefined ? iZone[36] : -12000) + (pZone[36] || 0);
+            const sustainCb = Math.max(0, (iZone[37] || 0) + (pZone[37] || 0));
+            const releaseTc = (iZone[38] !== undefined ? iZone[38] : -12000) + (pZone[38] || 0);
+
+            const attackSec = attackTc <= -11900 ? 0.005 : Math.max(0.005, Math.pow(2, attackTc / 1200));
+            const decaySec = decayTc <= -11900 ? 0.01 : Math.max(0.01, Math.pow(2, decayTc / 1200));
+            const sustainLevel = Math.max(0.0001, Math.pow(10, -sustainCb / 200));
+            const releaseSec = releaseTc <= -11900 ? 0.08 : Math.min(3.0, Math.max(0.05, Math.pow(2, releaseTc / 1200)));
+
+            const attenuationCb = (iZone[48] || 0) + (pZone[48] || 0);
+            const attGain = Math.pow(10, -attenuationCb / 200);
+            const velGain = Math.pow(velocity / 127.0, 1.5);
+            const peakGain = Math.min(1.0, velGain * attGain * trackVolume * 0.65);
+
+            const env = this.ctx.createGain();
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(peakGain, now + attackSec);
+            env.gain.exponentialRampToValueAtTime(Math.max(0.0001, peakGain * sustainLevel), now + attackSec + decaySec);
+
+            src.connect(env);
+            env.connect(this.masterGain);
+            src.start(now);
+
+            voices.push({ src, env, releaseSec });
+          }
+        }
+
+        if (voices.length > 0) {
+          this.activeVoices.set(voiceKey, voices);
+          updatePolyDisplay();
+        }
+      }
+
+      stopNoteOnTrack(trackId, note) {
+        const voiceKey = `${trackId}_${note}`;
+        const voices = this.activeVoices.get(voiceKey);
+        if (!voices) return;
+        const now = this.ctx.currentTime;
+
+        for (const v of voices) {
+          try {
+            v.env.gain.cancelScheduledValues(now);
+            v.env.gain.setValueAtTime(Math.max(0.0001, v.env.gain.value), now);
+            v.env.gain.exponentialRampToValueAtTime(0.0001, now + v.releaseSec);
+            v.src.stop(now + v.releaseSec + 0.02);
+          } catch (e) {}
+        }
+        this.activeVoices.delete(voiceKey);
+        updatePolyDisplay();
+      }
+    }
+
+    // =========================================================================
+    // CONFIGURAÇÃO DAS 4 FAIXAS (MULTITRACK / LAYER / SPLIT)
+    // =========================================================================
+    const TRACK_COLORS = ["#00e676", "#2979ff", "#ffab00", "#f50057"];
+    const TRACK_NAMES = ["FAIXA 1 • MAIN", "FAIXA 2 • LAYER", "FAIXA 3 • PAD / STRINGS", "FAIXA 4 • BASS / SPLIT"];
+
+    let tracks = [
+      { id: 0, active: true,  solo: false, preset: 0, volume: 0.85, octave: 0, minNote: 0, maxNote: 127 },
+      { id: 1, active: false, solo: false, preset: 0, volume: 0.70, octave: 0, minNote: 0, maxNote: 127 },
+      { id: 2, active: false, solo: false, preset: 0, volume: 0.65, octave: 0, minNote: 0, maxNote: 127 },
+      { id: 3, active: false, solo: false, preset: 0, volume: 0.80, octave: 0, minNote: 0, maxNote: 59  }
+    ];
+
+    let audioCtx;
+    let engine;
+    let sf2Loaded = false;
+
+    function noteToName(n) {
+      const names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+      const oct = Math.floor(n / 12) - 1;
+      return `${names[n % 12]}${oct}`;
+    }
+
+    function updatePolyDisplay() {
+      if (!engine) return;
+      document.getElementById("polyStatus").innerText = `Vozes: ${engine.activeVoices.size}`;
+    }
+
+    // --- STORAGE OFFLINE (INDEXEDDB) ---
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("SF2WorkstationDB", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("dados");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function salvarEstado(sf2Buffer = null, fileName = null) {
+      const db = await openDB();
+      const tx = db.transaction("dados", "readwrite");
+      const store = tx.objectStore("dados");
+      if (sf2Buffer) store.put(sf2Buffer, "sf2Buffer");
+      if (fileName) store.put(fileName, "fileName");
+      store.put(tracks, "tracksConfig");
+    }
+
+    async function carregarEstado() {
+      const db = await openDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction("dados", "readonly");
+        const store = tx.objectStore("dados");
+        const reqBuf = store.get("sf2Buffer");
+        const reqName = store.get("fileName");
+        const reqTracks = store.get("tracksConfig");
+        tx.oncomplete = () => {
+          resolve({
+            buffer: reqBuf.result,
+            name: reqName.result,
+            savedTracks: reqTracks.result
+          });
+        };
+      });
+    }
+
+    // --- RENDERIZAÇÃO DA INTERFACE MULTIFAIXA ---
+    function renderTracks() {
+      const container = document.getElementById("tracksContainer");
+      container.innerHTML = "";
+
+      tracks.forEach((t, idx) => {
+        const card = document.createElement("div");
+        card.className = `track-card ${t.active ? "" : "muted"}`;
+        card.style.setProperty("--track-color", TRACK_COLORS[idx]);
+
+        // Opções de notas para Split
+        let minOpts = "", maxOpts = "";
+        for (let n = 0; n <= 127; n += 1) {
+          if (n === 0 || n === 127 || n % 12 === 0 || n === 59 || n === 60) {
+            minOpts += `<option value="${n}" ${t.minNote === n ? "selected" : ""}>${noteToName(n)}</option>`;
+            maxOpts += `<option value="${n}" ${t.maxNote === n ? "selected" : ""}>${noteToName(n)}</option>`;
+          }
+        }
+
+        // Lista de presets
+        let presetOpts = `<option value="0">Carregue um .sf2...</option>`;
+        if (engine && engine.presets.length > 0) {
+          presetOpts = engine.presets.map((p, pIdx) =>
+            `<option value="${pIdx}" ${t.preset === pIdx ? "selected" : ""}>${p.bank}:${p.program} — ${p.name}</option>`
+          ).join("");
+        }
+
+        card.innerHTML = `
+          <div class="track-header">
+            <span class="track-badge">${TRACK_NAMES[idx]}</span>
+            <div class="track-actions">
+              <button class="btn-mini ${t.active ? "active-on" : ""}" onclick="toggleTrack(${idx})">${t.active ? "ON" : "MUTE"}</button>
+              <button class="btn-mini ${t.solo ? "active-solo" : ""}" onclick="toggleSolo(${idx})">SOLO</button>
+            </div>
+          </div>
+
+          <select class="preset-select" onchange="changePreset(${idx}, this.value)" ${sf2Loaded ? "" : "disabled"}>
+            ${presetOpts}
+          </select>
+
+          <div class="controls-grid">
+            <div class="control-group">
+              <div class="control-label"><span>VOLUME</span><span id="volTxt_${idx}">${Math.round(t.volume * 100)}%</span></div>
+              <input type="range" min="0" max="1" step="0.02" value="${t.volume}" oninput="changeVol(${idx}, this.value)" />
+            </div>
+
+            <div class="control-group">
+              <div class="control-label"><span>OITAVA</span></div>
+              <div class="oct-controls">
+                <button class="btn-step" onclick="changeOct(${idx}, -1)">-</button>
+                <span class="val-display" id="octTxt_${idx}">${t.octave > 0 ? "+" + t.octave : t.octave}</span>
+                <button class="btn-step" onclick="changeOct(${idx}, 1)">+</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label"><span>SPLIT (REGIÃO)</span></div>
+              <div class="split-controls">
+                <select class="range-select" onchange="changeSplit(${idx}, 'min', this.value)">${minOpts}</select>
+                <span style="color:#64748b;font-size:10px;">→</span>
+                <select class="range-select" onchange="changeSplit(${idx}, 'max', this.value)">${maxOpts}</select>
+              </div>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    window.toggleTrack = (idx) => {
+      tracks[idx].active = !tracks[idx].active;
+      renderTracks();
+      salvarEstado();
+    };
+
+    window.toggleSolo = (idx) => {
+      tracks[idx].solo = !tracks[idx].solo;
+      renderTracks();
+      salvarEstado();
+    };
+
+    window.changePreset = (idx, val) => {
+      tracks[idx].preset = Number(val);
+      salvarEstado();
+    };
+
+    window.changeVol = (idx, val) => {
+      tracks[idx].volume = Number(val);
+      document.getElementById(`volTxt_${idx}`).innerText = `${Math.round(val * 100)}%`;
+      salvarEstado();
+    };
+
+    window.changeOct = (idx, delta) => {
+      tracks[idx].octave = Math.max(-3, Math.min(3, tracks[idx].octave + delta));
+      const v = tracks[idx].octave;
+      document.getElementById(`octTxt_${idx}`).innerText = v > 0 ? "+" + v : v;
+      salvarEstado();
+    };
+
+    window.changeSplit = (idx, bound, val) => {
+      if (bound === "min") tracks[idx].minNote = Number(val);
+      else tracks[idx].maxNote = Number(val);
+      salvarEstado();
+    };
+
+    // --- MOTOR DE DISPARO MULTIFAIXA ---
+    function dispararNota(note, velocity) {
+      if (!engine || !sf2Loaded) return;
+      const anySolo = tracks.some(t => t.solo);
+
+      tracks.forEach(t => {
+        const isPlayable = anySolo ? t.solo : t.active;
+        if (!isPlayable) return;
+        if (note < t.minNote || note > t.maxNote) return;
+
+        const shiftedNote = Math.max(0, Math.min(127, note + (t.octave * 12)));
+        engine.playNoteOnTrack(t.id, t.preset, shiftedNote, velocity, t.volume);
+      });
+    }
+
+    function pararNota(note) {
+      if (!engine) return;
+      tracks.forEach(t => {
+        const shiftedNote = Math.max(0, Math.min(127, note + (t.octave * 12)));
+        engine.stopNoteOnTrack(t.id, shiftedNote);
+      });
+    }
+
+    // --- MOTOR ÁUDIO E MIDI NATIVO ---
+    async function garantirMotor() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({
+          latencyHint: "interactive"
+        });
+      }
+      await audioCtx.resume();
+      if (!engine) {
+        engine = new PureSF2Engine(audioCtx);
+      }
+      document.getElementById("ledAudio").classList.add("on");
+    }
+
+    window.onNativeMidi = (status, data1, data2) => {
+      const led = document.getElementById("ledAudio");
+      led.classList.add("midi-flash");
+      setTimeout(() => led.classList.remove("midi-flash"), 90);
+
+      const cmd = status & 0xf0;
+      if (cmd === 0x90 && data2 > 0) dispararNota(data1, data2);
+      else if (cmd === 0x80 || (cmd === 0x90 && data2 === 0)) pararNota(data1);
+    };
+
+    window.onNativeMidiStatus = (texto) => {
+      document.getElementById("midiStatus").innerText = texto;
+    };
+
+    function verificarMIDI() {
+      if (window.AndroidMIDI && window.AndroidMIDI.scanDevices) {
+        const status = window.AndroidMIDI.scanDevices();
+        document.getElementById("midiStatus").innerText = status;
+      } else if (navigator.requestMIDIAccess) {
+        navigator.requestMIDIAccess().then((midi) => {
+          const inputs = Array.from(midi.inputs.values());
+          if (inputs.length === 0) {
+            document.getElementById("midiStatus").innerText = "MIDI: Nenhum controlador";
+          } else {
+            document.getElementById("midiStatus").innerText = "MIDI: " + inputs[0].name;
+            inputs.forEach(inp => {
+              inp.onmidimessage = (m) => window.onNativeMidi(m.data[0], m.data[1], m.data[2]);
+            });
+          }
+        }).catch(() => {});
+      }
+    }
+
+    document.getElementById("btnStart").addEventListener("click", async () => {
+      await garantirMotor();
+      const btn = document.getElementById("btnStart");
+      btn.innerText = "MOTOR ATIVO ✔";
+      btn.classList.add("active");
+
+      verificarMIDI();
+
+      const salvo = await carregarEstado();
+      if (salvo.savedTracks) {
+        tracks = salvo.savedTracks;
+      }
+      if (salvo.buffer) {
+        await carregarSoundFont(salvo.buffer, salvo.name, false);
+      } else {
+        renderTracks();
+      }
+    });
+
+    async function carregarSoundFont(arrayBuffer, fileName, resetTracks = true) {
+      try {
+        document.getElementById("sf2Name").innerText = "Carregando " + fileName + "...";
+        await garantirMotor();
+        await new Promise(r => setTimeout(r, 30));
+
+        const presets = engine.loadSF2(arrayBuffer);
+        if (presets.length === 0) {
+          document.getElementById("sf2Name").innerText = "Arquivo inválido";
+          document.getElementById("sf2Sub").innerText = "Nenhum preset encontrado.";
+          return;
+        }
+
+        sf2Loaded = true;
+        if (resetTracks) {
+          tracks.forEach((t, i) => {
+            t.preset = i < presets.length ? i : 0;
+          });
+        }
+
+        document.getElementById("sf2Name").innerText = fileName;
+        document.getElementById("sf2Sub").innerText = `${presets.length} timbres carregados • 4 faixas prontas`;
+        renderTracks();
+      } catch (err) {
+        document.getElementById("sf2Name").innerText = "Erro ao abrir SF2";
+        document.getElementById("sf2Sub").innerText = err.message;
+      }
+    }
+
+    document.getElementById("sf2Input").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const buffer = await file.arrayBuffer();
+      await carregarSoundFont(buffer, file.name, true);
+      await salvarEstado(buffer, file.name);
+    });
+
+    // --- TECLADO VIRTUAL NA BASE ---
+    const notas = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72];
+    const nomes = ["C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"];
+    const piano = document.getElementById("piano");
+    notas.forEach((nota, i) => {
+      const tecla = document.createElement("div");
+      tecla.className = "key";
+      tecla.innerText = nomes[i];
+      tecla.onpointerdown = async () => {
+        tecla.classList.add("active");
+        await garantirMotor();
+        dispararNota(nota, 105);
+      };
+      const soltar = () => {
+        tecla.classList.remove("active");
+        pararNota(nota);
+      };
+      tecla.onpointerup = soltar;
+      tecla.onpointerleave = soltar;
+      piano.appendChild(tecla);
+    });
+
+    renderTracks();
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "appId": "com.meuestudio.sf2player",
+  "appName": "SF2 Workstation",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
