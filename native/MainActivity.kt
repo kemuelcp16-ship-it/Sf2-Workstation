@@ -7,6 +7,7 @@ import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
 import android.media.midi.MidiOutputPort
 import android.media.midi.MidiReceiver
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -34,6 +35,9 @@ class MainActivity : BridgeActivity() {
         )
 
         val webView: WebView = this.bridge.webView
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+        }
         webView.addJavascriptInterface(MidiBridge(), "AndroidMIDI")
 
         midiManager = getSystemService(Context.MIDI_SERVICE) as? MidiManager
@@ -92,13 +96,24 @@ class MainActivity : BridgeActivity() {
                                     i++
                                     continue
                                 }
-                                if (i + 2 < end) {
-                                    val d1 = msg[i + 1].toInt() and 0xFF
-                                    val d2 = msg[i + 2].toInt() and 0xFF
-                                    sendMidiToWeb(status, d1, d2)
-                                    i += 3
+                                val cmd = status and 0xF0
+                                if (cmd == 0xC0 || cmd == 0xD0) {
+                                    if (i + 1 < end) {
+                                        val d1 = msg[i + 1].toInt() and 0xFF
+                                        sendMidiToWeb(status, d1, 0)
+                                        i += 2
+                                    } else {
+                                        break
+                                    }
                                 } else {
-                                    break
+                                    if (i + 2 < end) {
+                                        val d1 = msg[i + 1].toInt() and 0xFF
+                                        val d2 = msg[i + 2].toInt() and 0xFF
+                                        sendMidiToWeb(status, d1, d2)
+                                        i += 3
+                                    } else {
+                                        break
+                                    }
                                 }
                             }
                         }
