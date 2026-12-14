@@ -23,10 +23,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Instalar dependencias e criar projeto Android
+      - name: Instalar dependencias, icone e criar projeto Android
         run: |
           npm install
+          npm install -D @capacitor/assets
           npx cap add android
+          mkdir -p assets
+          if [ -f "icon.png" ]; then
+            cp icon.png assets/icon-only.png
+            cp icon.png assets/icon-foreground.png
+            npx capacitor-assets generate --android
+          fi
           npx cap sync android
           mkdir -p android/app/src/main/java/com/meuestudio/sf2player
           cp native/MainActivity.kt android/app/src/main/java/com/meuestudio/sf2player/MainActivity.kt
